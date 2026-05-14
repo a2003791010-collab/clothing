@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>衣物進銷存管理</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #242424;
+    --border: #2e2e2e;
+    --accent: #c8f060;
+    --accent2: #60d4f0;
+    --danger: #f06060;
+    --warn: #f0a060;
+    --text: #f0ede6;
+    --text2: #888;
+    --text3: #555;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans TC', sans-serif;
+    min-height: 100vh;
+    padding: 24px 16px 60px;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 32px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 20px;
+  }
+  header h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.5px; }
+  header span {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--accent);
+    background: rgba(200,240,96,0.08);
+    border: 1px solid rgba(200,240,96,0.2);
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+
+  /* SUMMARY CARDS */
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+  @media(min-width:600px){ .summary { grid-template-columns: repeat(4,1fr); } }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .card .label { font-size: 0.7rem; color: var(--text2); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .card .value { font-family: 'DM Mono', monospace; font-size: 1.35rem; font-weight: 500; }
+  .card.green .value { color: var(--accent); }
+  .card.blue  .value { color: var(--accent2); }
+  .card.red   .value { color: var(--danger); }
+
+  /* SECTION TITLE */
+  .sec-title {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text2);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sec-title::after { content:''; flex:1; height:1px; background:var(--border); }
+
+  /* ADD FORM */
+  .add-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 28px;
+  }
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  @media(min-width:600px){ .form-row { grid-template-columns: 2fr 1fr 1fr 1fr; } }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group label { font-size: 0.68rem; color: var(--text2); text-transform: uppercase; letter-spacing: 0.4px; }
+  input, select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-family: inherit;
+    outline: none;
+    transition: border-color .2s;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  input::placeholder { color: var(--text3); }
+  input.error { border-color: var(--danger); }
+
+  .btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: opacity .2s, transform .1s;
+    font-weight: 500;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-danger  { background: transparent; border: 1px solid var(--danger); color: var(--danger); font-size:0.8rem; padding:6px 12px; }
+  .btn-danger-solid { background: var(--danger); color: #fff; }
+  .btn-edit    { background: transparent; border: 1px solid var(--warn); color: var(--warn); font-size:0.8rem; padding:6px 12px; }
+  .btn-sell    { background: var(--accent2); color: #000; font-size:0.8rem; padding:6px 12px; }
+  .btn-cancel  { background: transparent; border: 1px solid var(--border); color: var(--text2); }
+  .btn:hover   { opacity: .85; }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 16px;
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 4px;
+    border: 1px solid var(--border);
+    width: fit-content;
+  }
+  .tab { padding: 7px 18px; border-radius: 8px; font-size: 0.82rem; cursor: pointer; color: var(--text2); transition: all .2s; }
+  .tab.active { background: var(--accent); color: #000; font-weight: 600; }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { border-bottom: 1px solid var(--border); }
+  th { text-align: left; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text2); padding: 0 10px 10px; font-weight: 500; }
+  td { padding: 11px 10px; font-size: 0.88rem; border-bottom: 1px solid rgba(46,46,46,0.5); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .action-cell { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 500; }
+  .badge-stock { background: rgba(200,240,96,0.12); color: var(--accent); border: 1px solid rgba(200,240,96,0.25); }
+
+  .mono { font-family: 'DM Mono', monospace; }
+  .profit-pos { color: var(--accent); }
+  .profit-neg { color: var(--danger); }
+  .empty { text-align: center; padding: 40px; color: var(--text3); font-size: 0.85rem; }
+
+  /* ── INLINE DELETE CONFIRM ── */
+  .del-confirm {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(240,96,96,0.1);
+    border: 1px solid rgba(240,96,96,0.35);
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 0.78rem;
+    color: var(--danger);
+    animation: fadeIn .15s ease;
+  }
+  .del-confirm span { white-space: nowrap; }
+  .del-confirm button { background: none; border: none; cursor: pointer; font-size: 0.78rem; font-family: inherit; padding: 0 4px; border-radius: 4px; }
+  .del-confirm .yes { color: var(--danger); font-weight: 700; }
+  .del-confirm .no  { color: var(--text2); }
+  .del-confirm .yes:hover { text-decoration: underline; }
+  .del-confirm .no:hover  { text-decoration: underline; }
+
+  @keyframes fadeIn { from { opacity:0; transform:translateX(-4px); } to { opacity:1; transform:none; } }
+
+  /* MODALS */
+  .modal-bg {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.75);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    width: 100%;
+    max-width: 400px;
+  }
+  .modal h3 { margin-bottom: 18px; font-size: 1rem; }
+  .modal .form-group { margin-bottom: 14px; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+  /* TOOL BUTTONS in header */
+  .btn-tool {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    font-size: 0.78rem;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all .2s;
+    white-space: nowrap;
+  }
+  .btn-tool:hover { border-color: var(--accent2); color: var(--accent2); }
+  .btn-tool-danger:hover { border-color: var(--danger); color: var(--danger); }
+
+  /* BUDGET BAR */
+  .budget-bar-wrap { margin: 24px 0 28px; }
+  .budget-bar-label { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text2); margin-bottom: 8px; }
+  .budget-bar-track { height: 8px; background: var(--surface2); border-radius: 20px; overflow: hidden; border: 1px solid var(--border); }
+  .budget-bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent)); border-radius: 20px; transition: width .5s ease; }
+
+  /* TOAST */
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); padding: 10px 20px; border-radius: 30px;
+    font-size: 0.85rem; opacity: 0; pointer-events: none;
+    transition: opacity .25s, transform .25s;
+    white-space: nowrap; z-index: 200;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>👗 衣物進銷管理</h1>
+  <span>成本追蹤版</span>
+  <div style="margin-left:auto; display:flex; gap:8px; flex-wrap:wrap;">
+    <button class="btn btn-tool" onclick="exportBackup()">💾 存檔</button>
+    <button class="btn btn-tool" onclick="document.getElementById('import-file').click()">📂 載入</button>
+    <button class="btn btn-tool btn-tool-danger" onclick="openReset()">🔄 重置</button>
+    <input type="file" id="import-file" accept=".json" style="display:none" onchange="importBackup(event)">
+  </div>
+</header>
+
+<!-- SUMMARY -->
+<div class="summary">
+  <div class="card">
+    <div class="label">庫存件數</div>
+    <div class="value" id="s-stock">0</div>
+  </div>
+  <div class="card green">
+    <div class="label">累積利潤</div>
+    <div class="value mono" id="s-profit">$0</div>
+  </div>
+  <div class="card blue">
+    <div class="label">可用進貨金</div>
+    <div class="value mono" id="s-budget">$0</div>
+  </div>
+  <div class="card red">
+    <div class="label">已售件數</div>
+    <div class="value" id="s-sold">0</div>
+  </div>
+</div>
+
+<!-- BUDGET BAR -->
+<div class="budget-bar-wrap">
+  <div class="budget-bar-label">
+    <span>成本回收進度</span>
+    <span id="bar-label">$0 / $0</span>
+  </div>
+  <div class="budget-bar-track">
+    <div class="budget-bar-fill" id="budget-bar" style="width:0%"></div>
+  </div>
+</div>
+
+<!-- ADD FORM -->
+<p class="sec-title">新增進貨</p>
+<div class="add-panel">
+  <div class="form-row">
+    <div class="form-group">
+      <label>商品名稱</label>
+      <input id="f-name" type="text" placeholder="例：格紋上衣 S號">
+    </div>
+    <div class="form-group">
+      <label>進貨成本 ($)</label>
+      <input id="f-cost" type="number" min="1" placeholder="140～300">
+    </div>
+    <div class="form-group">
+      <label>預定售價 ($)</label>
+      <input id="f-price" type="number" min="1" placeholder="售出價格">
+    </div>
+    <div class="form-group">
+      <label>數量</label>
+      <input id="f-qty" type="number" min="1" value="1">
+    </div>
+  </div>
+  <button class="btn btn-primary" onclick="addItem()">＋ 加入庫存</button>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('stock',this)">庫存中</div>
+  <div class="tab" onclick="switchTab('sold',this)">已售出</div>
+</div>
+
+<!-- INVENTORY TABLE -->
+<div id="tab-stock">
+  <p class="sec-title">現有庫存</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>商品</th>
+          <th>成本</th>
+          <th>預定售價</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="tb-stock"><tr><td colspan="4" class="empty">尚無庫存，請新增進貨</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- SOLD TABLE -->
+<div id="tab-sold" style="display:none">
+  <p class="sec-title">已售出紀錄</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>商品</th>
+          <th>成本</th>
+          <th>售出價</th>
+          <th>利潤</th>
+          <th>成本回收</th>
+          <th>日期</th>
+        </tr>
+      </thead>
+      <tbody id="tb-sold"><tr><td colspan="6" class="empty">尚無售出紀錄</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ── 售出 MODAL ── -->
+<div class="modal-bg" id="sell-modal">
+  <div class="modal">
+    <h3>🏷️ 確認售出</h3>
+    <div id="modal-info" style="margin-bottom:16px; font-size:0.85rem; color:var(--text2)"></div>
+    <div class="form-group">
+      <label>實際售出價格 ($)</label>
+      <input id="m-sell-price" type="number" min="1" placeholder="輸入售出金額">
+    </div>
+    <div id="modal-calc" style="margin-top:12px; font-size:0.82rem; color:var(--text2); line-height:1.9;"></div>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" onclick="closeModal('sell-modal')">取消</button>
+      <button class="btn btn-primary" onclick="confirmSell()">確認售出</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 編輯 MODAL ── -->
+<div class="modal-bg" id="edit-modal">
+  <div class="modal">
+    <h3>✏️ 編輯商品</h3>
+    <div class="form-group">
+      <label>商品名稱</label>
+      <input id="e-name" type="text">
+    </div>
+    <div class="form-group">
+      <label>進貨成本 ($)</label>
+      <input id="e-cost" type="number" min="1">
+    </div>
+    <div class="form-group">
+      <label>預定售價 ($)</label>
+      <input id="e-price" type="number" min="1">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" onclick="closeModal('edit-modal')">取消</button>
+      <button class="btn btn-primary" onclick="confirmEdit()">儲存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 重置確認 MODAL ── -->
+<div class="modal-bg" id="reset-modal">
+  <div class="modal">
+    <h3>🔄 重置所有資料</h3>
+    <p style="font-size:0.85rem; color:var(--text2); line-height:1.7; margin-bottom:20px;">
+      這將清除<b style="color:var(--danger)">所有庫存與售出紀錄</b>，回到初始狀態。<br>
+      建議先按「💾 存檔」備份後再重置。
+    </p>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" onclick="closeModal('reset-modal')">取消</button>
+      <button class="btn btn-danger-solid" onclick="confirmReset()">確認清除</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+let inventory = JSON.parse(localStorage.getItem('inv') || '[]');
+let sold      = JSON.parse(localStorage.getItem('sold') || '[]');
+let sellTarget = null;
+let editTarget = null;
+
+function save() {
+  localStorage.setItem('inv',  JSON.stringify(inventory));
+  localStorage.setItem('sold', JSON.stringify(sold));
+}
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,5); }
+
+/* ── TOAST ── */
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+/* ── 新增進貨 ── */
+function addItem() {
+  const nameEl  = document.getElementById('f-name');
+  const costEl  = document.getElementById('f-cost');
+  const priceEl = document.getElementById('f-price');
+  const name  = nameEl.value.trim();
+  const cost  = parseFloat(costEl.value);
+  const price = parseFloat(priceEl.value);
+  const qty   = parseInt(document.getElementById('f-qty').value) || 1;
+
+  [nameEl, costEl, priceEl].forEach(el => el.classList.remove('error'));
+  let ok = true;
+  if (!name)  { nameEl.classList.add('error');  ok = false; }
+  if (!cost)  { costEl.classList.add('error');  ok = false; }
+  if (!price) { priceEl.classList.add('error'); ok = false; }
+  if (!ok) { toast('⚠️ 請填寫所有欄位'); return; }
+
+  for (let i = 0; i < qty; i++) {
+    inventory.push({ id: uid(), name, cost, price, addedAt: new Date().toLocaleDateString('zh-TW') });
+  }
+  save(); render();
+  nameEl.value = ''; costEl.value = ''; priceEl.value = '';
+  document.getElementById('f-qty').value = '1';
+  toast(`✅ 已新增 ${qty} 件「${name}」`);
+  nameEl.focus();
+}
+
+/* ── 刪除（內嵌確認，不用 confirm() ）── */
+function removeItem(id) {
+  const row = document.getElementById('row-' + id);
+  if (!row) return;
+  // 已有確認列時跳過
+  if (row.querySelector('.del-confirm')) return;
+
+  const cell = row.querySelector('.action-cell');
+  // 隱藏原按鈕
+  cell.querySelectorAll('button').forEach(b => b.style.display = 'none');
+
+  const box = document.createElement('div');
+  box.className = 'del-confirm';
+  box.innerHTML = `
+    <span>確定刪除？</span>
+    <button class="yes" onclick="confirmRemove('${id}')">刪除</button>
+    <button class="no"  onclick="cancelRemove('${id}')">取消</button>`;
+  cell.appendChild(box);
+}
+
+function confirmRemove(id) {
+  const item = inventory.find(x => x.id === id);
+  inventory = inventory.filter(x => x.id !== id);
+  save(); render();
+  toast(`🗑️ 已刪除「${item?.name || '商品'}」`);
+}
+
+function cancelRemove(id) {
+  const row = document.getElementById('row-' + id);
+  if (!row) return;
+  row.querySelectorAll('.action-cell button').forEach(b => b.style.display = '');
+  row.querySelector('.del-confirm')?.remove();
+}
+
+/* ── 編輯 ── */
+function openEdit(id) {
+  editTarget = inventory.find(x => x.id === id);
+  if (!editTarget) return;
+  document.getElementById('e-name').value  = editTarget.name;
+  document.getElementById('e-cost').value  = editTarget.cost;
+  document.getElementById('e-price').value = editTarget.price;
+  document.getElementById('edit-modal').classList.add('open');
+  setTimeout(() => document.getElementById('e-name').focus(), 50);
+}
+
+function confirmEdit() {
+  if (!editTarget) return;
+  const name  = document.getElementById('e-name').value.trim();
+  const cost  = parseFloat(document.getElementById('e-cost').value);
+  const price = parseFloat(document.getElementById('e-price').value);
+  if (!name || !cost || !price) { toast('⚠️ 請填寫所有欄位'); return; }
+  const item = inventory.find(x => x.id === editTarget.id);
+  if (item) { item.name = name; item.cost = cost; item.price = price; }
+  save(); render();
+  closeModal('edit-modal');
+  toast('✏️ 已更新商品資料');
+}
+
+/* ── 售出 ── */
+function openSell(id) {
+  sellTarget = inventory.find(x => x.id === id);
+  if (!sellTarget) return;
+  document.getElementById('m-sell-price').value = sellTarget.price;
+  document.getElementById('modal-info').innerHTML =
+    `<b>${sellTarget.name}</b><br>進貨成本：<span class="mono">$${sellTarget.cost}</span>　預定售價：<span class="mono">$${sellTarget.price}</span>`;
+  updateModalCalc();
+  document.getElementById('sell-modal').classList.add('open');
+  setTimeout(() => document.getElementById('m-sell-price').select(), 50);
+}
+
+document.addEventListener('input', e => {
+  if (e.target.id === 'm-sell-price') updateModalCalc();
+});
+
+function updateModalCalc() {
+  if (!sellTarget) return;
+  const sp = parseFloat(document.getElementById('m-sell-price').value) || 0;
+  const profit = sp - sellTarget.cost;
+  const pct = sellTarget.cost > 0 ? ((profit / sellTarget.cost)*100).toFixed(1) : 0;
+  document.getElementById('modal-calc').innerHTML =
+    `💰 利潤：<b style="color:${profit>=0?'var(--accent)':'var(--danger)'}">${profit>=0?'+':''}$${profit}</b>（毛利率 ${pct}%）<br>
+     📦 成本回收金：<b style="color:var(--accent2)">$${sellTarget.cost}</b>（可用於下次進貨）`;
+}
+
+function confirmSell() {
+  if (!sellTarget) return;
+  const sp = parseFloat(document.getElementById('m-sell-price').value);
+  if (!sp || sp <= 0) { toast('⚠️ 請輸入售出價格'); return; }
+  sold.push({ ...sellTarget, soldPrice: sp, profit: sp - sellTarget.cost, soldAt: new Date().toLocaleDateString('zh-TW') });
+  inventory = inventory.filter(x => x.id !== sellTarget.id);
+  save(); render();
+  toast(`💸 已售出「${sellTarget.name}」，利潤 ${sp - sellTarget.cost >= 0 ? '+' : ''}$${sp - sellTarget.cost}`);
+  closeModal('sell-modal');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  if (id === 'sell-modal') sellTarget = null;
+  if (id === 'edit-modal') editTarget = null;
+}
+
+// 點背景關閉
+document.querySelectorAll('.modal-bg').forEach(bg => {
+  bg.addEventListener('click', e => { if (e.target === bg) bg.classList.remove('open'); });
+});
+
+/* ── 存檔（匯出 JSON）── */
+function exportBackup() {
+  const data = {
+    version: 1,
+    exportedAt: new Date().toLocaleString('zh-TW'),
+    inventory,
+    sold
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  const date = new Date().toLocaleDateString('zh-TW').replace(/\//g, '-');
+  a.href     = url;
+  a.download = `衣物進銷紀錄_${date}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('💾 已下載備份檔案');
+}
+
+/* ── 載入備份（匯入 JSON）── */
+function importBackup(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!Array.isArray(data.inventory) || !Array.isArray(data.sold)) throw new Error();
+      inventory = data.inventory;
+      sold      = data.sold;
+      save(); render();
+      toast(`📂 已載入備份（${data.exportedAt || '未知時間'}）`);
+    } catch {
+      toast('⚠️ 檔案格式錯誤，請選擇正確的備份檔');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = ''; // 允許重複選同一檔案
+}
+
+/* ── 重置 ── */
+function openReset() {
+  document.getElementById('reset-modal').classList.add('open');
+}
+function confirmReset() {
+  inventory = [];
+  sold = [];
+  save(); render();
+  closeModal('reset-modal');
+  toast('🔄 已還原初始狀態');
+}
+
+/* ── RENDER ── */
+function render() {
+  const totalProfit        = sold.reduce((s,x) => s + x.profit, 0);
+  const totalCostRecovered = sold.reduce((s,x) => s + x.cost, 0);
+  const totalCostSpent     = [...inventory, ...sold].reduce((s,x) => s + x.cost, 0);
+
+  document.getElementById('s-stock').textContent  = inventory.length;
+  document.getElementById('s-sold').textContent   = sold.length;
+  document.getElementById('s-profit').textContent = (totalProfit >= 0 ? '+' : '') + '$' + totalProfit;
+  document.getElementById('s-profit').className   = 'value mono ' + (totalProfit >= 0 ? 'profit-pos' : 'profit-neg');
+  document.getElementById('s-budget').textContent = '$' + totalCostRecovered;
+
+  document.getElementById('bar-label').textContent = `已回收 $${totalCostRecovered} / 總成本 $${totalCostSpent}`;
+  const pct = totalCostSpent > 0 ? Math.min(100, (totalCostRecovered / totalCostSpent * 100)) : 0;
+  document.getElementById('budget-bar').style.width = pct + '%';
+
+  // 庫存表
+  const tb = document.getElementById('tb-stock');
+  if (inventory.length === 0) {
+    tb.innerHTML = '<tr><td colspan="4" class="empty">庫存為空，請新增進貨</td></tr>';
+  } else {
+    tb.innerHTML = inventory.map(x => `
+      <tr id="row-${x.id}">
+        <td>${x.name}<br><span style="font-size:0.7rem;color:var(--text3)">${x.addedAt}</span></td>
+        <td class="mono">$${x.cost}</td>
+        <td class="mono">$${x.price}</td>
+        <td><div class="action-cell">
+          <button class="btn btn-sell"  onclick="openSell('${x.id}')">售出</button>
+          <button class="btn btn-edit"  onclick="openEdit('${x.id}')">編輯</button>
+          <button class="btn btn-danger" onclick="removeItem('${x.id}')">刪除</button>
+        </div></td>
+      </tr>`).join('');
+  }
+
+  // 已售表
+  const ts = document.getElementById('tb-sold');
+  if (sold.length === 0) {
+    ts.innerHTML = '<tr><td colspan="6" class="empty">尚無售出紀錄</td></tr>';
+  } else {
+    ts.innerHTML = [...sold].reverse().map(x => `
+      <tr>
+        <td>${x.name}</td>
+        <td class="mono">$${x.cost}</td>
+        <td class="mono">$${x.soldPrice}</td>
+        <td class="mono ${x.profit >= 0 ? 'profit-pos' : 'profit-neg'}">${x.profit >= 0 ? '+' : ''}$${x.profit}</td>
+        <td class="mono" style="color:var(--accent2)">$${x.cost}</td>
+        <td style="font-size:0.78rem;color:var(--text2)">${x.soldAt}</td>
+      </tr>`).join('');
+  }
+}
+
+function switchTab(name, el) {
+  document.getElementById('tab-stock').style.display = name === 'stock' ? '' : 'none';
+  document.getElementById('tab-sold').style.display  = name === 'sold'  ? '' : 'none';
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// Enter 鍵快速新增
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && ['f-name','f-cost','f-price','f-qty'].includes(e.target.id)) addItem();
+});
+
+render();
+</script>
+</body>
+</html>
